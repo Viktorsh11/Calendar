@@ -2,6 +2,7 @@ package ru.viktor.ritm
 
 import android.content.Intent
 import android.os.Bundle
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
@@ -11,6 +12,8 @@ import kotlinx.coroutines.launch
 import ru.viktor.ritm.databinding.ActivityMainBinding
 
 class MainActivity : AppCompatActivity() {
+    private val model: TaskViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val ui = ActivityMainBinding.inflate(layoutInflater)
@@ -18,18 +21,12 @@ class MainActivity : AppCompatActivity() {
         ui.root.fitWindow()
         val adapter = TaskAdapter(::details, ::details)
         ui.list.adapter = adapter
-        val dao = AppDatabase.get(this).taskDao()
         ui.examples.setOnClickListener {
-            ui.examples.isEnabled = false
-            lifecycleScope.launch {
-                val keys = dao.insertAll(samples().map { it.copy(id = 0) })
-                android.util.Log.i("RitmDB", "Добавлены записи $keys")
-            }
+            model.addSamples(samples().map { it.copy(id = 0) })
         }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                dao.all().collect { rows ->
-                    android.util.Log.i("RitmDB", "Из Room: " + rows.joinToString { "${it.id}:${it.isDone}" })
+                model.tasks.collect { rows ->
                     ui.empty.isVisible = rows.isEmpty()
                     ui.examples.isVisible = rows.isEmpty()
                     adapter.submitList(rows)

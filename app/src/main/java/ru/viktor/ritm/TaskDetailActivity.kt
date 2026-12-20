@@ -1,6 +1,7 @@
 package ru.viktor.ritm
 
 import android.os.Bundle
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -9,6 +10,8 @@ import kotlinx.coroutines.launch
 import ru.viktor.ritm.databinding.ActivityTaskDetailBinding
 
 class TaskDetailActivity : AppCompatActivity() {
+    private val model: TaskViewModel by viewModels()
+
     private lateinit var ui: ActivityTaskDetailBinding
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -18,13 +21,12 @@ class TaskDetailActivity : AppCompatActivity() {
         ui.root.fitWindow()
         ui.back.setOnClickListener { finish() }
         val id = intent.getLongExtra(TASK_ID, -1)
-        val dao = AppDatabase.get(this).taskDao()
         ui.completed.setOnClickListener {
-            lifecycleScope.launch { dao.setDone(id, ui.completed.isChecked) }
+            model.setDone(id, ui.completed.isChecked)
         }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                dao.observe(id).collect(::display)
+                model.task(id).collect(::display)
             }
         }
     }
