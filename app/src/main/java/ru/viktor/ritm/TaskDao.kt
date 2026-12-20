@@ -36,4 +36,7 @@ interface TaskDao {
 
     @Query("SELECT DISTINCT date FROM tasks WHERE date >= :start AND date < :end")
     fun occupiedDays(start: Long, end: Long): Flow<List<Long>>
+
+    @Query("SELECT * FROM tasks WHERE date >= :today AND time IS NOT NULL AND isDone = 0")
+    suspend fun upcoming(today: Long): List<Task>
 }

@@ -1,6 +1,10 @@
 package ru.viktor.ritm
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.content.edit
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -20,6 +24,8 @@ import ru.viktor.ritm.databinding.ActivityMainBinding
 class MainActivity : AppCompatActivity() {
     private val model: TaskViewModel by viewModels()
 
+    private val notifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
     private val dateFormat = DateTimeFormatter.ofPattern("EEEE, d MMMM", russian)
     private val editor = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val data = result.data
@@ -33,6 +39,7 @@ class MainActivity : AppCompatActivity() {
         val screen = ActivityMainBinding.inflate(layoutInflater)
         setContentView(screen.root)
         screen.root.fitWindow()
+        requestNotificationsOnce()
         val ui = screen.panel
         val board = MonthBoard(screen.monthBoard, model::selectDay, model::changeMonth)
         val adapter = TaskAdapter(::edit, ::details)
@@ -72,6 +79,16 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
             }
+        }
+    }
+
+    private fun requestNotificationsOnce() {
+        if (Build.VERSION.SDK_INT < 33) return
+        val preferences = getSharedPreferences("ritm", MODE_PRIVATE)
+        if (preferences.getBoolean("asked_notifications", false)) return
+        preferences.edit { putBoolean("asked_notifications", true) }
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
 

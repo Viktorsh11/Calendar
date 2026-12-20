@@ -1,8 +1,14 @@
 package ru.viktor.ritm
 
+import android.app.AlarmManager
+import android.app.NotificationManager
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
@@ -52,6 +58,7 @@ class AddEditTaskActivity : AppCompatActivity() {
         ui.deleteTask.isVisible = taskId != 0L
         ui.deleteTask.setOnClickListener { confirmDelete() }
         ui.saveTask.setOnClickListener { save() }
+        ui.doneCheck.setOnCheckedChangeListener { _, _ -> showReminderAccess() }
         loadDraft(savedInstanceState)
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -131,6 +138,47 @@ class AddEditTaskActivity : AppCompatActivity() {
         ui.pickDay.text = day.format(dayFormat)
         ui.pickTime.text = clock?.format(clockFormat) ?: getString(R.string.editor_no_time)
         ui.clearTime.isVisible = clock != null
+        showReminderAccess()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        showReminderAccess()
+    }
+
+    private fun showReminderAccess() {
+        ui.reminderAccess.isVisible = false
+        val time = clock ?: return
+        if (ui.doneCheck.isChecked || !day.atTime(time).isAfter(java.time.LocalDateTime.now())) return
+        val notifications = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        val alarms = getSystemService(ALARM_SERVICE) as AlarmManager
+        val channel = notifications.getNotificationChannel(ReminderScheduler.CHANNEL)
+        val destination = when {
+            !notifications.areNotificationsEnabled() -> {
+                ui.reminderAccess.setText(R.string.reminder_no_access)
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+            }
+            channel?.importance == NotificationManager.IMPORTANCE_NONE -> {
+                ui.reminderAccess.setText(R.string.reminder_no_access)
+                Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                    .putExtra(Settings.EXTRA_CHANNEL_ID, ReminderScheduler.CHANNEL)
+            }
+            Build.VERSION.SDK_INT >= 31 && !alarms.canScheduleExactAlarms() -> {
+                ui.reminderAccess.setText(R.string.reminder_no_exact)
+                Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName"))
+            }
+            else -> return
+        }
+        ui.reminderAccess.isVisible = true
+        ui.reminderAccess.setOnClickListener {
+            try {
+                startActivity(destination)
+            } catch (_: ActivityNotFoundException) {
+                Toast.makeText(this, R.string.reminder_no_settings, Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     private fun draft() = Task(

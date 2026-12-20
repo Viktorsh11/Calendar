@@ -130,6 +130,16 @@
                     android:visibility="gone" />
             </LinearLayout>
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/reminderAccess"
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:textAllCaps="false"
+                android:textColor="@color/accent"
+                android:visibility="gone" />
+
             <com.google.android.material.checkbox.MaterialCheckBox
                 android:id="@+id/doneCheck"
                 android:layout_width="match_parent"

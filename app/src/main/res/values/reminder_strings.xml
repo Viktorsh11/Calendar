@@ -1,0 +1,6 @@
+<resources>
+    <string name="reminder_channel">Напоминания о задачах</string>
+    <string name="reminder_no_access">Уведомления выключены. Открыть настройки</string>
+    <string name="reminder_no_exact">Напоминание может опоздать. Разрешить точное время</string>
+    <string name="reminder_no_settings">Откройте настройки приложения в Android</string>
+</resources>
