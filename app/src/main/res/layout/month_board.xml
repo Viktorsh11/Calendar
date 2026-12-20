@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/mast"
+    android:orientation="vertical"
+    android:paddingHorizontal="10dp"
+    android:paddingBottom="8dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/month_toolbar_height"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/monthTitle"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:accessibilityLiveRegion="polite"
+            android:autoSizeMaxTextSize="25sp"
+            android:autoSizeMinTextSize="13sp"
+            android:autoSizeStepGranularity="1sp"
+            android:autoSizeTextType="uniform"
+            android:fontFamily="serif"
+            android:gravity="center_vertical"
+            android:maxLines="1"
+            android:textColor="@android:color/white" />
+
+        <android.widget.Button
+            android:id="@+id/monthToday"
+            style="?android:attr/borderlessButtonStyle"
+            android:layout_width="80dp"
+            android:layout_height="48dp"
+            android:background="@drawable/month_today"
+            android:backgroundTint="@null"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:minWidth="0dp"
+            android:padding="0dp"
+            android:text="@string/month_today"
+            android:textAllCaps="false"
+            android:textColor="@android:color/white"
+            android:textSize="13sp" />
+
+        <ImageButton
+            android:id="@+id/monthPrev"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/month_previous"
+            android:src="@drawable/ic_month_previous" />
+
+        <ImageButton
+            android:id="@+id/monthNext"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/month_next"
+            android:src="@drawable/ic_month_next" />
+    </LinearLayout>
+
+    <GridLayout
+        android:id="@+id/monthGrid"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:columnCount="7"
+        android:useDefaultMargins="false" />
+</LinearLayout>

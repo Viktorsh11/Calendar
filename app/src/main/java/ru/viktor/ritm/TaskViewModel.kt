@@ -5,14 +5,22 @@ import android.database.sqlite.SQLiteException
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.YearMonth
 
 enum class SaveState { IDLE, BUSY, SAVED, ERROR }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class TaskViewModel(
     application: Application,
     private val savedState: SavedStateHandle
@@ -21,9 +29,28 @@ class TaskViewModel(
     private val saving = MutableStateFlow(SaveState.IDLE)
     val saveState = saving.asStateFlow()
 
-    // При повороте система быстро присоединит новый экран к той же подписке.
-    val tasks = repository.all()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    private val sharing = SharingStarted.WhileSubscribed(5_000)
+    val selectedDay = savedState.getStateFlow("selected_epoch", LocalDate.now().toEpochDay())
+    val tasks = selectedDay.flatMapLatest { day ->
+        // Сразу убираем строки прошлого дня, пока Room читает новый.
+        repository.day(day).onStart { emit(emptyList()) }
+    }.stateIn(viewModelScope, sharing, emptyList())
+
+    val markedDays = selectedDay
+        .map { YearMonth.from(LocalDate.ofEpochDay(it)) }
+        .distinctUntilChanged()
+        .flatMapLatest { month -> repository.occupiedDays(month) }
+        .map { it.toSet() }
+        .stateIn(viewModelScope, sharing, emptySet())
+
+    fun selectDay(day: Long) {
+        savedState["selected_epoch"] = day
+    }
+
+    fun changeMonth(offset: Long) {
+        val current = LocalDate.ofEpochDay(selectedDay.value)
+        selectDay(current.plusMonths(offset).toEpochDay())
+    }
 
     fun task(id: Long) = repository.task(id)
 

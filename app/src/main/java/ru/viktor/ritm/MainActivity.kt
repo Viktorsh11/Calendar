@@ -3,6 +3,10 @@ package ru.viktor.ritm
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.flow.combine
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
@@ -16,11 +20,21 @@ import ru.viktor.ritm.databinding.ActivityMainBinding
 class MainActivity : AppCompatActivity() {
     private val model: TaskViewModel by viewModels()
 
+    private val dateFormat = DateTimeFormatter.ofPattern("EEEE, d MMMM", russian)
+    private val editor = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val data = result.data
+        if (result.resultCode == RESULT_OK && data != null && data.hasExtra(DAY)) {
+            model.selectDay(data.getLongExtra(DAY, model.selectedDay.value))
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val ui = ActivityMainBinding.inflate(layoutInflater)
-        setContentView(ui.root)
-        ui.root.fitWindow()
+        val screen = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(screen.root)
+        screen.root.fitWindow()
+        val ui = screen.panel
+        val board = MonthBoard(screen.monthBoard, model::selectDay, model::changeMonth)
         val adapter = TaskAdapter(::edit, ::details)
         ui.list.adapter = adapter
         ui.create.setOnClickListener { edit(null) }
@@ -34,8 +48,18 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
+                    combine(model.selectedDay, model.markedDays) { day, marked -> day to marked }
+                        .collect { (day, marked) ->
+                            board.render(day, marked)
+                            ui.selectedDate.text = LocalDate.ofEpochDay(day).format(dateFormat)
+                                .replaceFirstChar { it.titlecase(russian) }
+                        }
+                }
+                launch {
                     model.tasks.collect { rows ->
                         ui.empty.isVisible = rows.isEmpty()
+                        ui.count.isVisible = rows.isNotEmpty()
+                        ui.count.text = getString(R.string.progress_count, rows.count { it.isDone }, rows.size)
                         adapter.submitList(rows)
                     }
                 }
@@ -54,7 +78,8 @@ class MainActivity : AppCompatActivity() {
     private fun edit(task: Task?) {
         val intent = Intent(this, AddEditTaskActivity::class.java)
         if (task != null) intent.putExtra(TASK_ID, task.id)
-        startActivity(intent)
+        intent.putExtra(DAY, model.selectedDay.value)
+        editor.launch(intent)
     }
 
     private fun details(task: Task) {
