@@ -1,0 +1,11 @@
+<resources>
+    <color name="paper">#101D20</color>
+    <color name="surface">#1C3033</color>
+    <color name="ink">#F7F2E8</color>
+    <color name="muted">#B8CCC9</color>
+    <color name="rim">#3D5355</color>
+    <color name="accent">#FFA680</color>
+    <color name="primary">#9CE2D6</color>
+    <color name="primary_text">#10332F</color>
+    <color name="action">#B23D1D</color>
+</resources>

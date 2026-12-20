@@ -15,4 +15,13 @@
     <string name="remove_title">Удалить «%1$s»?</string>
     <string name="save_error">Не удалось сохранить изменения</string>
     <string name="completed">Задача выполнена</string>
+    <string name="search_hint">Найти задачу</string>
+    <string name="sort_button">Сортировка</string>
+    <string name="settings">Оформление</string>
+    <string name="sort_time">По дате и времени</string>
+    <string name="sort_name">По алфавиту</string>
+    <string name="sort_open">Сначала невыполненные</string>
+    <string name="light">Светлая тема</string>
+    <string name="dark">Тёмная тема</string>
+    <string name="no_match">За этот день совпадений нет</string>
 </resources>

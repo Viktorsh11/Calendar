@@ -6,7 +6,6 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
-import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.RippleDrawable
 import android.view.Gravity
 import android.view.View
@@ -14,14 +13,15 @@ import android.widget.GridLayout
 import android.widget.Space
 import android.widget.TextView
 import androidx.appcompat.widget.AppCompatTextView
+import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.ViewCompat
-import ru.viktor.ritm.databinding.MonthBoardBinding
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
+import ru.viktor.ritm.databinding.MonthBoardBinding
 
 class MonthBoard(
     private val binding: MonthBoardBinding,
@@ -82,7 +82,7 @@ class MonthBoard(
                 Space(context)
             } else {
                 DayNumber(context).apply {
-                    text = date.dayOfMonth.toString()
+                    text = String.format(locale, "%d", date.dayOfMonth)
                     setOnClickListener { onSelect(date.toEpochDay()) }
                     labels[date] = this
                 }
@@ -114,7 +114,7 @@ private class DayNumber(context: Context) : AppCompatTextView(context) {
         textSize = 16f
         includeFontPadding = false
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        background = RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), null, ColorDrawable(Color.WHITE))
+        background = RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), null, Color.WHITE.toDrawable())
         setPadding(0, 0, 0, gap)
     }
 

@@ -1,6 +1,7 @@
 package ru.viktor.ritm
 
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
@@ -13,6 +14,7 @@ class TaskDetailActivity : AppCompatActivity() {
     private val model: TaskViewModel by viewModels()
 
     private lateinit var ui: ActivityTaskDetailBinding
+    private var storedStatus = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -26,7 +28,17 @@ class TaskDetailActivity : AppCompatActivity() {
         }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                model.task(id).collect(::display)
+                launch { model.task(id).collect(::display) }
+                launch {
+                    model.saveState.collect { state ->
+                        ui.completed.isEnabled = state != SaveState.BUSY
+                        if (state == SaveState.ERROR) {
+                            ui.completed.isChecked = storedStatus
+                            Toast.makeText(this@TaskDetailActivity, R.string.save_error, Toast.LENGTH_SHORT).show()
+                            model.resetSaveState()
+                        }
+                    }
+                }
             }
         }
     }
@@ -36,7 +48,8 @@ class TaskDetailActivity : AppCompatActivity() {
             finish()
             return
         }
-        ui.completed.isChecked = task.isDone
+        storedStatus = task.isDone
+        ui.completed.isChecked = storedStatus
         ui.heading.text = task.title
         ui.whenDue.text = listOf(task.dateLabel(), task.timeLabel(this), task.status(this)).joinToString("  ·  ")
         ui.note.text = task.description.ifBlank { getString(R.string.no_notes) }

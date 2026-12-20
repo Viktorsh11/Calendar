@@ -1,9 +1,13 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:background="@color/mast">
-    <include android:id="@+id/monthBoard" layout="@layout/month_board" />
+    android:orientation="vertical">
+    <FrameLayout
+        android:id="@+id/calendarArea"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+        <include android:id="@+id/monthBoard" layout="@layout/month_board" />
+    </FrameLayout>
     <include
         android:id="@+id/panel"
         layout="@layout/day_panel"

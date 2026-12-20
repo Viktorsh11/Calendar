@@ -22,9 +22,10 @@ fun Task.timeLabel(context: Context): String =
 fun Task.status(context: Context): String =
     context.getString(if (isDone) R.string.done_state else R.string.open_state)
 
-fun View.fitWindow() {
+fun View.fitWindow(onKeyboard: (Boolean) -> Unit = {}) {
     ViewCompat.setOnApplyWindowInsetsListener(this) { view, window ->
         val edges = window.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
+        onKeyboard(window.isVisible(WindowInsetsCompat.Type.ime()))
         view.setPadding(edges.left, edges.top, edges.right, edges.bottom)
         window
     }

@@ -8,10 +8,10 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.edit
+import androidx.core.net.toUri
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -40,7 +40,7 @@ class ReminderScheduler(private val context: Context) {
 
     // В отличие от extras, data входит в идентификатор PendingIntent.
     private fun alarmIntent(id: Long) = Intent(context, ReminderReceiver::class.java).apply {
-        data = Uri.parse("ritm://reminder/$id")
+        data = "ritm://reminder/$id".toUri()
     }
 
     fun sync(task: Task, restoring: Boolean = false) {
@@ -83,8 +83,8 @@ class ReminderScheduler(private val context: Context) {
         if (notifications.getNotificationChannel(CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE) return
 
         val details = Intent(context, TaskDetailActivity::class.java).apply {
-            data = Uri.parse("ritm://task/${task.id}")
-            putExtra("task_id", task.id)
+            data = "ritm://task/${task.id}".toUri()
+            putExtra(TASK_ID, task.id)
         }
         val open = PendingIntent.getActivity(context, 0, details, PendingIntent.FLAG_IMMUTABLE)
         val timestamp = DateTimeFormatter.ofPattern("d MMMM, HH:mm", Locale.forLanguageTag("ru"))

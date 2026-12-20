@@ -7,6 +7,8 @@
     <application
         android:name=".TaskApplication"
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/extraction_rules"
+        android:supportsRtl="true"
         android:icon="@drawable/ic_ritm"
         android:label="@string/app_name"
         android:theme="@style/Theme.Ritm">

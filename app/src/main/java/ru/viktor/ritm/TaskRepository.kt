@@ -1,13 +1,13 @@
 package ru.viktor.ritm
 
+import java.time.LocalDate
+import java.time.YearMonth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.time.LocalDate
-import java.time.YearMonth
 
 class TaskRepository(
     private val dao: TaskDao,
@@ -31,9 +31,14 @@ class TaskRepository(
         id
     }
 
-    suspend fun update(task: Task): Boolean = serialized {
-        val updated = dao.update(task) == 1
-        if (updated) reminders.sync(task)
+    suspend fun update(task: Task, keepStatus: Boolean): Boolean = serialized {
+        // Пока открыта форма, статус можно поменять в карточке из уведомления.
+        val next = if (keepStatus) {
+            val current = dao.find(task.id) ?: return@serialized false
+            task.copy(isDone = current.isDone)
+        } else task
+        val updated = dao.update(next) == 1
+        if (updated) reminders.sync(next)
         updated
     }
 

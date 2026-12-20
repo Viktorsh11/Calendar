@@ -4,29 +4,33 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
-import androidx.core.content.edit
 import android.os.Bundle
+import android.view.inputmethod.EditorInfo
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import kotlinx.coroutines.flow.combine
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.SearchView
+import androidx.core.content.edit
+import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import ru.viktor.ritm.databinding.ActivityMainBinding
+import ru.viktor.ritm.databinding.DayPanelBinding
 
 class MainActivity : AppCompatActivity() {
     private val model: TaskViewModel by viewModels()
 
     private val notifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
-    private val dateFormat = DateTimeFormatter.ofPattern("EEEE, d MMMM", russian)
+    private val dateFormat = DateTimeFormatter.ofPattern("EEE, d MMMM", russian)
     private val editor = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val data = result.data
         if (result.resultCode == RESULT_OK && data != null && data.hasExtra(DAY)) {
@@ -38,9 +42,13 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         val screen = ActivityMainBinding.inflate(layoutInflater)
         setContentView(screen.root)
-        screen.root.fitWindow()
+        screen.root.fitWindow { typing ->
+            screen.calendarArea.isVisible = !typing
+            screen.panel.create.isVisible = !typing
+        }
         requestNotificationsOnce()
         val ui = screen.panel
+        setUpFilters(ui)
         val board = MonthBoard(screen.monthBoard, model::selectDay, model::changeMonth)
         val adapter = TaskAdapter(::edit, ::details)
         ui.list.adapter = adapter
@@ -63,12 +71,14 @@ class MainActivity : AppCompatActivity() {
                         }
                 }
                 launch {
-                    model.tasks.collect { rows ->
-                        ui.empty.isVisible = rows.isEmpty()
-                        ui.count.isVisible = rows.isNotEmpty()
-                        ui.count.text = getString(R.string.progress_count, rows.count { it.isDone }, rows.size)
-                        adapter.submitList(rows)
-                    }
+                    combine(model.tasks, model.hasTasks) { rows, occupied -> rows to occupied }
+                        .collect { (rows, occupied) ->
+                            ui.empty.setText(if (occupied) R.string.no_match else R.string.no_plans)
+                            ui.empty.isVisible = rows.isEmpty()
+                            ui.count.isVisible = rows.isNotEmpty()
+                            ui.count.text = getString(R.string.progress_count, rows.count { it.isDone }, rows.size)
+                            adapter.submitList(rows)
+                        }
                 }
                 launch {
                     model.saveState.collect { state ->
@@ -79,6 +89,48 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
             }
+        }
+    }
+
+    private fun setUpFilters(ui: DayPanelBinding) {
+        ui.search.imeOptions = EditorInfo.IME_ACTION_SEARCH or EditorInfo.IME_FLAG_NO_EXTRACT_UI
+        ui.search.setQuery(model.query.value, false)
+        ui.search.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
+            override fun onQueryTextChange(value: String): Boolean {
+                model.setQuery(value)
+                return true
+            }
+
+            override fun onQueryTextSubmit(value: String): Boolean {
+                ui.search.clearFocus()
+                return true
+            }
+        })
+        val modes = TaskOrder.entries
+        val names = arrayOf(
+            getString(R.string.sort_time), getString(R.string.sort_name), getString(R.string.sort_open)
+        )
+        ViewCompat.setStateDescription(ui.sort, names[model.order.value.ordinal])
+        ui.sort.setOnClickListener {
+            ui.search.clearFocus()
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.sort_button)
+                .setSingleChoiceItems(names, model.order.value.ordinal) { dialog, index ->
+                    model.setOrder(modes[index])
+                    ViewCompat.setStateDescription(ui.sort, names[index])
+                    dialog.dismiss()
+                }.show()
+        }
+        val app = application as TaskApplication
+        ui.theme.setOnClickListener {
+            ui.search.clearFocus()
+            val choices = arrayOf(getString(R.string.light), getString(R.string.dark))
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.settings)
+                .setSingleChoiceItems(choices, if (app.darkMode) 1 else 0) { dialog, index ->
+                    dialog.dismiss()
+                    app.setDarkMode(index == 1)
+                }.show()
         }
     }
 
