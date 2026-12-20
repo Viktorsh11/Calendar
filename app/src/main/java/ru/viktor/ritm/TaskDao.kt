@@ -12,9 +12,6 @@ interface TaskDao {
     @Insert
     suspend fun insert(task: Task): Long
 
-    @Insert
-    suspend fun insertAll(tasks: List<Task>): List<Long>
-
     @Update
     suspend fun update(task: Task): Int
 

@@ -30,7 +30,6 @@ class TaskViewModel(
     fun addTask(task: Task) = save { repository.add(task) > 0 }
     fun updateTask(task: Task) = save { repository.update(task) }
     fun deleteTask(task: Task) = save { repository.delete(task) }
-    fun addSamples(tasks: List<Task>) = save { repository.addSamples(tasks).size == tasks.size }
 
     fun setDone(id: Long, done: Boolean) {
         viewModelScope.launch {

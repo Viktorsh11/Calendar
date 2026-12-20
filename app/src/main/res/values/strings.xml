@@ -10,6 +10,9 @@
     <string name="back">Назад</string>
     <string name="no_plans">Пока нет задач</string>
     <string name="no_notes">Без описания</string>
-    <string name="examples">Добавить примеры</string>
+    <string name="remove">Удалить</string>
+    <string name="cancel">Отмена</string>
+    <string name="remove_title">Удалить «%1$s»?</string>
+    <string name="save_error">Не удалось сохранить изменения</string>
     <string name="completed">Задача выполнена</string>
 </resources>

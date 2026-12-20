@@ -22,14 +22,6 @@
             android:padding="24dp"
             android:text="@string/no_plans"
             android:visibility="gone" />
-        <Button
-            android:id="@+id/examples"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:text="@string/examples"
-            android:textAllCaps="false"
-            android:visibility="gone" />
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/list"
             android:layout_width="match_parent"

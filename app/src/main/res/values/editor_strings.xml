@@ -1,0 +1,25 @@
+<resources>
+    <string name="editor_new">Новая задача</string>
+    <string name="editor_edit">Изменить задачу</string>
+    <string name="editor_back">Назад</string>
+    <string name="editor_title">Название</string>
+    <string name="editor_notes">Описание</string>
+    <string name="editor_day">Дата</string>
+    <string name="editor_time">Время</string>
+    <string name="editor_no_time">Без времени</string>
+    <string name="editor_clear_time">Убрать время</string>
+    <string name="editor_completed">Задача выполнена</string>
+    <string name="editor_save">Сохранить</string>
+    <string name="editor_delete">Удалить задачу</string>
+    <string name="editor_delete_question">Удалить «%1$s»?</string>
+    <string name="editor_confirm">Удалить</string>
+    <string name="editor_cancel">Отмена</string>
+    <string name="editor_required">Введите название задачи</string>
+    <string name="editor_missing">Задача уже удалена</string>
+    <string name="editor_error">Не удалось сохранить изменения. Попробуйте ещё раз.</string>
+    <style name="RitmEditorHeading" parent="TextAppearance.MaterialComponents.Headline5">
+        <item name="android:fontFamily">serif</item>
+        <item name="android:textSize">27sp</item>
+        <item name="android:textStyle">normal</item>
+    </style>
+</resources>

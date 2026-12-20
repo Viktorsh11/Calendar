@@ -2,6 +2,8 @@ package ru.viktor.ritm
 
 import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
@@ -19,21 +21,40 @@ class MainActivity : AppCompatActivity() {
         val ui = ActivityMainBinding.inflate(layoutInflater)
         setContentView(ui.root)
         ui.root.fitWindow()
-        val adapter = TaskAdapter(::details, ::details)
+        val adapter = TaskAdapter(::edit, ::details)
         ui.list.adapter = adapter
-        ui.examples.setOnClickListener {
-            model.addSamples(samples().map { it.copy(id = 0) })
+        ui.create.setOnClickListener { edit(null) }
+        attachSwipe(ui.list, adapter) { task ->
+            MaterialAlertDialogBuilder(this)
+                .setTitle(getString(R.string.remove_title, task.title))
+                .setPositiveButton(R.string.remove) { _, _ -> model.deleteTask(task) }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
         }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                model.tasks.collect { rows ->
-                    ui.empty.isVisible = rows.isEmpty()
-                    ui.examples.isVisible = rows.isEmpty()
-                    adapter.submitList(rows)
+                launch {
+                    model.tasks.collect { rows ->
+                        ui.empty.isVisible = rows.isEmpty()
+                        adapter.submitList(rows)
+                    }
+                }
+                launch {
+                    model.saveState.collect { state ->
+                        if (state == SaveState.ERROR) {
+                            Toast.makeText(this@MainActivity, R.string.save_error, Toast.LENGTH_SHORT).show()
+                            model.resetSaveState()
+                        }
+                    }
                 }
             }
         }
-        ui.create.setOnClickListener { startActivity(Intent(this, AddTaskActivity::class.java)) }
+    }
+
+    private fun edit(task: Task?) {
+        val intent = Intent(this, AddEditTaskActivity::class.java)
+        if (task != null) intent.putExtra(TASK_ID, task.id)
+        startActivity(intent)
     }
 
     private fun details(task: Task) {

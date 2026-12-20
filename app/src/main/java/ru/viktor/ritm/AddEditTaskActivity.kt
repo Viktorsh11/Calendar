@@ -1,0 +1,180 @@
+package ru.viktor.ritm
+
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
+import android.content.Intent
+import android.os.Bundle
+import android.view.View
+import android.widget.Toast
+import androidx.activity.viewModels
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import ru.viktor.ritm.databinding.ActivityTaskEditorBinding
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+class AddEditTaskActivity : AppCompatActivity() {
+    private lateinit var ui: ActivityTaskEditorBinding
+    private val model: TaskViewModel by viewModels()
+    private val taskId by lazy { intent.getLongExtra("task_id", 0L) }
+    private val dayFormat = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("ru"))
+    private val clockFormat = DateTimeFormatter.ofPattern("HH:mm")
+    private var day = LocalDate.now()
+    private var clock: LocalTime? = null
+    private var loaded = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        ui = ActivityTaskEditorBinding.inflate(layoutInflater)
+        setContentView(ui.root)
+        fitSystemBars()
+        ui.editorToolbar.setTitle(if (taskId == 0L) R.string.editor_new else R.string.editor_edit)
+        ui.editorToolbar.setNavigationOnClickListener { finish() }
+        ui.taskTitle.doAfterTextChanged { ui.titleBox.error = null }
+        ui.pickDay.setOnClickListener { selectDay() }
+        ui.pickTime.setOnClickListener { selectTime() }
+        ui.clearTime.setOnClickListener {
+            clock = null
+            showSchedule()
+        }
+        ui.deleteTask.isVisible = taskId != 0L
+        ui.deleteTask.setOnClickListener { confirmDelete() }
+        ui.saveTask.setOnClickListener { save() }
+        loadDraft(savedInstanceState)
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                model.saveState.collect(::onSaveState)
+            }
+        }
+    }
+
+    private fun fitSystemBars() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
+        ViewCompat.setOnApplyWindowInsetsListener(ui.root) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            view.setPadding(bars.left, bars.top, bars.right, 0)
+            val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime())
+            ui.editorScroll.setPadding(0, 0, 0, maxOf(keyboard.bottom, bars.bottom))
+            insets
+        }
+    }
+
+    private fun loadDraft(state: Bundle?) {
+        if (state?.getBoolean("loaded") == true) {
+            // EditText и CheckBox восстанавливают свои значения из состояния представлений.
+            day = LocalDate.ofEpochDay(state.getLong("day"))
+            clock = state.getInt("minute").takeIf { it >= 0 }?.let(::atMinute)
+        } else if (taskId == 0L) {
+            day = LocalDate.ofEpochDay(intent.getLongExtra("day", day.toEpochDay()))
+        } else {
+            ui.editorForm.visibility = View.INVISIBLE
+            lifecycleScope.launch {
+                val task = model.task(taskId).first()
+                if (task == null) {
+                    Toast.makeText(this@AddEditTaskActivity, R.string.editor_missing, Toast.LENGTH_SHORT).show()
+                    finish()
+                    return@launch
+                }
+                ui.taskTitle.setText(task.title)
+                ui.taskNotes.setText(task.description)
+                ui.doneCheck.isChecked = task.isDone
+                day = LocalDate.ofEpochDay(task.date)
+                clock = task.time?.let(::atMinute)
+                showSchedule()
+                loaded = true
+                ui.editorForm.visibility = View.VISIBLE
+            }
+            return
+        }
+        loaded = true
+        showSchedule()
+    }
+
+    private fun atMinute(minute: Int): LocalTime = LocalTime.of(minute / 60, minute % 60)
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean("loaded", loaded)
+        outState.putLong("day", day.toEpochDay())
+        outState.putInt("minute", clock?.toSecondOfDay()?.div(60) ?: -1)
+        super.onSaveInstanceState(outState)
+    }
+
+    private fun selectDay() {
+        DatePickerDialog(this, { _, year, month, date ->
+            day = LocalDate.of(year, month + 1, date)
+            showSchedule()
+        }, day.year, day.monthValue - 1, day.dayOfMonth).show()
+    }
+
+    private fun selectTime() {
+        val initial = clock ?: LocalTime.now()
+        TimePickerDialog(this, { _, hour, minute ->
+            clock = LocalTime.of(hour, minute)
+            showSchedule()
+        }, initial.hour, initial.minute, true).show()
+    }
+
+    private fun showSchedule() {
+        ui.pickDay.text = day.format(dayFormat)
+        ui.pickTime.text = clock?.format(clockFormat) ?: getString(R.string.editor_no_time)
+        ui.clearTime.isVisible = clock != null
+    }
+
+    private fun draft() = Task(
+        id = taskId,
+        title = ui.taskTitle.text.toString().trim(),
+        description = ui.taskNotes.text.toString().trim(),
+        date = day.toEpochDay(),
+        time = clock?.toSecondOfDay()?.div(60),
+        isDone = ui.doneCheck.isChecked
+    )
+
+    private fun save() {
+        val task = draft()
+        if (task.title.isBlank()) {
+            ui.titleBox.error = getString(R.string.editor_required)
+            ui.taskTitle.requestFocus()
+            return
+        }
+        if (taskId == 0L) model.addTask(task) else model.updateTask(task)
+    }
+
+    private fun confirmDelete() {
+        val task = draft()
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.editor_delete)
+            .setMessage(getString(R.string.editor_delete_question, task.title))
+            .setNegativeButton(R.string.editor_cancel, null)
+            .setPositiveButton(R.string.editor_confirm) { _, _ -> model.deleteTask(task) }
+            .show()
+    }
+
+    private fun onSaveState(state: SaveState) {
+        ui.saveTask.isEnabled = state == SaveState.IDLE
+        ui.deleteTask.isEnabled = state == SaveState.IDLE
+        when (state) {
+            SaveState.SAVED -> {
+                setResult(RESULT_OK, Intent().putExtra("day", day.toEpochDay()))
+                finish()
+            }
+            SaveState.ERROR -> {
+                Toast.makeText(this, R.string.editor_error, Toast.LENGTH_LONG).show()
+                model.resetSaveState()
+            }
+            else -> Unit
+        }
+    }
+}
