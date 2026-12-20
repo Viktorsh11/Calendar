@@ -1,8 +1,13 @@
 <resources>
     <string name="app_name">Ритм</string>
-    <string name="agenda">Планы на день</string>
-    <string name="morning">09:00　Сдать макет афиши</string>
-    <string name="noon">12:30　Забрать книги</string>
-    <string name="afternoon">15:00　Встреча в студии</string>
-    <string name="evening">19:20　Сходить на тренировку</string>
+    <string name="agenda">Мои планы</string>
+    <string name="new_task">Новая задача</string>
+    <string name="details">О задаче</string>
+    <string name="show_details">Подробнее о задаче %1$s</string>
+    <string name="open_state">В планах</string>
+    <string name="done_state">Готово</string>
+    <string name="all_day">Весь день</string>
+    <string name="back">Назад</string>
+    <string name="no_plans">Пока нет задач</string>
+    <string name="no_notes">Без описания</string>
 </resources>

@@ -17,12 +17,13 @@
         <item name="android:textSize">34sp</item>
         <item name="android:fontFamily">serif</item>
     </style>
-    <style name="Entry">
-        <item name="android:textSize">18sp</item>
-        <item name="android:padding">20dp</item>
-        <item name="android:layout_marginHorizontal">16dp</item>
-        <item name="android:layout_marginTop">12dp</item>
+    <style name="SectionTitle">
+        <item name="android:textSize">23sp</item>
         <item name="android:textColor">@color/ink</item>
-        <item name="android:background">@drawable/page</item>
+        <item name="android:fontFamily">serif</item>
+    </style>
+    <style name="BodyText">
+        <item name="android:textColor">@color/muted</item>
+        <item name="android:textSize">15sp</item>
     </style>
 </resources>

@@ -1,9 +1,12 @@
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@color/mast">
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
+        android:background="@color/paper"
         android:orientation="vertical">
         <TextView
             style="@style/Masthead"
@@ -11,24 +14,32 @@
             android:layout_height="wrap_content"
             android:text="@string/agenda" />
         <TextView
-            style="@style/Entry"
+            android:id="@+id/empty"
+            style="@style/BodyText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/morning" />
-        <TextView
-            style="@style/Entry"
+            android:gravity="center"
+            android:padding="24dp"
+            android:text="@string/no_plans"
+            android:visibility="gone" />
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/list"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/noon" />
-        <TextView
-            style="@style/Entry"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/afternoon" />
-        <TextView
-            style="@style/Entry"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/evening" />
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:paddingTop="6dp"
+            android:paddingBottom="104dp"
+            app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
     </LinearLayout>
-</ScrollView>
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/create"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="20dp"
+        android:contentDescription="@string/new_task"
+        app:backgroundTint="@color/accent"
+        app:srcCompat="@drawable/ic_add"
+        app:tint="#FFFFFF" />
+</FrameLayout>
