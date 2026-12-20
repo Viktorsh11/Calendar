@@ -10,4 +10,6 @@
     <string name="back">Назад</string>
     <string name="no_plans">Пока нет задач</string>
     <string name="no_notes">Без описания</string>
+    <string name="examples">Добавить примеры</string>
+    <string name="completed">Задача выполнена</string>
 </resources>
